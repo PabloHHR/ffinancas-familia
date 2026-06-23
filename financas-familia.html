@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Finanças da Família</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f5f4f0;
+    --surface: #ffffff;
+    --surface2: #f0efe9;
+    --border: rgba(0,0,0,0.1);
+    --text: #1a1a18;
+    --text2: #6b6b66;
+    --green: #1D9E75;
+    --green-bg: #EAF3DE;
+    --green-text: #27500A;
+    --red: #E24B4A;
+    --red-bg: #FCEBEB;
+    --red-text: #A32D2D;
+    --blue: #378ADD;
+    --radius: 14px;
+    --radius-sm: 8px;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding-bottom: 40px;
+  }
+
+  header {
+    background: var(--surface);
+    border-bottom: 0.5px solid var(--border);
+    padding: 16px 20px;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  header h1 { font-size: 17px; font-weight: 600; }
+  header p  { font-size: 12px; color: var(--text2); margin-top: 1px; }
+
+  .month-btn {
+    background: var(--surface2);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 6px 12px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .sync-dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: #ccc; flex-shrink: 0;
+    transition: background 0.3s;
+  }
+  .sync-dot.live { background: var(--green); }
+
+  main { padding: 16px 16px 0; max-width: 480px; margin: 0 auto; }
+
+  .metrics {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+
+  .metric {
+    background: var(--surface);
+    border-radius: var(--radius-sm);
+    padding: 12px;
+    border: 0.5px solid var(--border);
+  }
+
+  .metric-label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text2);
+    margin-bottom: 4px;
+  }
+
+  .metric-value {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .metric-value.green { color: var(--green); }
+  .metric-value.red   { color: var(--red); }
+
+  .card {
+    background: var(--surface);
+    border-radius: var(--radius);
+    border: 0.5px solid var(--border);
+    margin-bottom: 12px;
+    overflow: hidden;
+  }
+
+  .card-header {
+    padding: 14px 16px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 0.5px solid var(--border);
+  }
+
+  .card-title {
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text2);
+  }
+
+  .card-total {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .item-row {
+    display: flex;
+    align-items: center;
+    padding: 12px 16px;
+    border-bottom: 0.5px solid var(--border);
+    gap: 10px;
+    cursor: pointer;
+    transition: background 0.15s;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .item-row:last-child { border-bottom: none; }
+  .item-row:active { background: var(--surface2); }
+
+  .dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+
+  .item-label { flex: 1; font-size: 15px; color: var(--text); }
+  .item-value { font-size: 15px; font-weight: 500; color: var(--text); }
+
+  .chevron { font-size: 12px; color: var(--text2); margin-left: 4px; }
+
+  .add-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 13px 16px;
+    font-size: 14px;
+    color: var(--text2);
+    cursor: pointer;
+    border-top: 0.5px solid var(--border);
+    -webkit-tap-highlight-color: transparent;
+    transition: background 0.15s;
+  }
+
+  .add-row:active { background: var(--surface2); }
+
+  .saldo-card {
+    border-radius: var(--radius);
+    padding: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+
+  .saldo-label { font-size: 13px; font-weight: 600; }
+  .saldo-sub   { font-size: 11px; margin-top: 2px; }
+  .saldo-value { font-size: 22px; font-weight: 700; }
+
+  .bar-section { padding: 14px 16px; }
+  .bar-item { margin-bottom: 12px; }
+  .bar-item:last-child { margin-bottom: 0; }
+  .bar-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; }
+  .bar-name { font-size: 13px; color: var(--text); display: flex; align-items: center; gap: 6px; }
+  .bar-pct  { font-size: 12px; font-weight: 600; }
+  .bar-track { height: 6px; background: var(--surface2); border-radius: 3px; overflow: hidden; }
+  .bar-fill  { height: 100%; border-radius: 3px; transition: width 0.4s ease; }
+
+  /* Modal */
+  .overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.45);
+    z-index: 100;
+    align-items: flex-end;
+    justify-content: center;
+  }
+
+  .overlay.open { display: flex; }
+
+  .sheet {
+    background: var(--surface);
+    border-radius: 20px 20px 0 0;
+    padding: 20px 20px 40px;
+    width: 100%;
+    max-width: 480px;
+    animation: slideUp 0.25s ease;
+  }
+
+  @keyframes slideUp {
+    from { transform: translateY(100%); }
+    to   { transform: translateY(0); }
+  }
+
+  .sheet-handle {
+    width: 36px; height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    margin: 0 auto 20px;
+  }
+
+  .sheet h2 { font-size: 17px; font-weight: 600; margin-bottom: 20px; }
+
+  .field { margin-bottom: 16px; }
+  .field label { display: block; font-size: 12px; color: var(--text2); margin-bottom: 6px; font-weight: 500; }
+
+  .field input {
+    width: 100%;
+    padding: 12px 14px;
+    font-size: 16px;
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface2);
+    color: var(--text);
+    outline: none;
+    -webkit-appearance: none;
+  }
+
+  .field input:focus { border-color: var(--blue); background: var(--surface); }
+
+  .btn-row { display: flex; gap: 10px; margin-top: 20px; }
+
+  .btn {
+    flex: 1;
+    padding: 13px;
+    border-radius: var(--radius-sm);
+    font-size: 15px;
+    font-weight: 600;
+    border: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .btn-primary { background: var(--text); color: #fff; }
+  .btn-danger  { background: var(--red-bg); color: var(--red-text); }
+  .btn-cancel  { background: var(--surface2); color: var(--text2); flex: 0.6; }
+
+  .month-overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.45);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  .month-overlay.open { display: flex; }
+
+  .month-picker {
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 20px;
+    width: 100%;
+    max-width: 320px;
+  }
+
+  .month-picker h3 { font-size: 16px; font-weight: 600; margin-bottom: 16px; }
+
+  .month-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+
+  .month-opt {
+    padding: 10px;
+    border-radius: var(--radius-sm);
+    border: 0.5px solid var(--border);
+    font-size: 14px;
+    text-align: center;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background 0.15s;
+  }
+
+  .month-opt.active { background: var(--text); color: #fff; border-color: var(--text); }
+  .month-opt:active { background: var(--surface2); }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>💰 Finanças da Família</h1>
+    <p id="headerSub">Carregando...</p>
+  </div>
+  <button class="month-btn" onclick="openMonthPicker()">
+    <span class="sync-dot" id="syncDot"></span>
+    <span id="monthLabel">—</span>
+    <span>▾</span>
+  </button>
+</header>
+
+<main>
+  <div class="metrics" id="metricsRow"></div>
+
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">⬇ Entradas</span>
+      <span class="card-total" id="totalIncome">R$ 0</span>
+    </div>
+    <div id="incomeList"></div>
+    <div class="add-row" onclick="openModal('income', null)">＋ Adicionar entrada</div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">⬆ Despesas</span>
+      <span class="card-total" id="totalExpense">R$ 0</span>
+    </div>
+    <div id="expenseList"></div>
+    <div class="add-row" onclick="openModal('expense', null)">＋ Adicionar despesa</div>
+  </div>
+
+  <div id="saldoCard" class="saldo-card"></div>
+
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Distribuição das despesas</span>
+    </div>
+    <div class="bar-section" id="chartBars"></div>
+  </div>
+</main>
+
+<!-- Edit/Add modal -->
+<div class="overlay" id="overlay" onclick="handleOverlayClick(event)">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <h2 id="modalTitle">Editar</h2>
+    <div class="field">
+      <label>Descrição</label>
+      <input type="text" id="inputLabel" placeholder="Ex: Salário, Aluguel..." />
+    </div>
+    <div class="field">
+      <label>Valor (R$)</label>
+      <input type="number" id="inputValue" placeholder="0,00" inputmode="decimal" />
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-cancel" onclick="closeModal()">Cancelar</button>
+      <button class="btn btn-danger" id="btnDelete" onclick="deleteItem()" style="display:none">Apagar</button>
+      <button class="btn btn-primary" onclick="saveItem()">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Month picker -->
+<div class="month-overlay" id="monthOverlay" onclick="handleMonthOverlayClick(event)">
+  <div class="month-picker">
+    <h3>Selecionar mês</h3>
+    <div class="month-grid" id="monthGrid"></div>
+  </div>
+</div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+  import { getDatabase, ref, onValue, set, push, remove, get }
+    from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+  const firebaseConfig = {
+    databaseURL: "https://financeirocasal-d2aef-default-rtdb.firebaseio.com/"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db  = getDatabase(app);
+
+  const MONTHS = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho',
+                  'Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+  const COLORS = ['#3266ad','#1D9E75','#D85A30','#BA7517','#993556',
+                  '#534AB7','#0F6E56','#993C1D','#639922','#185FA5'];
+
+  let currentMonth = MONTHS[new Date().getMonth()];
+  let currentYear  = new Date().getFullYear();
+  let stateIncome  = {};
+  let stateExpense = {};
+  let editingType  = null;
+  let editingId    = null;
+  let unsub        = null;
+
+  function dbPath() { return `${currentYear}/${currentMonth}`; }
+
+  function fmt(v) {
+    return 'R$ ' + Number(v||0).toLocaleString('pt-BR',{minimumFractionDigits:0,maximumFractionDigits:0});
+  }
+
+  function totalInc() { return Object.values(stateIncome).reduce((s,x)=>s+(x.value||0),0); }
+  function totalExp() { return Object.values(stateExpense).reduce((s,x)=>s+(x.value||0),0); }
+
+  function subscribe() {
+    if(unsub) unsub();
+    const r = ref(db, dbPath());
+    unsub = onValue(r, snap => {
+      const data = snap.val() || {};
+      stateIncome  = data.income  || {};
+      stateExpense = data.expense || {};
+      document.getElementById('syncDot').classList.add('live');
+      render();
+    }, () => {
+      document.getElementById('syncDot').classList.remove('live');
+    });
+  }
+
+  function render() {
+    document.getElementById('monthLabel').textContent = currentMonth;
+    document.getElementById('headerSub').textContent = `${currentMonth} ${currentYear}`;
+
+    const ti = totalInc(), te = totalExp(), saldo = ti - te;
+
+    document.getElementById('metricsRow').innerHTML = `
+      <div class="metric">
+        <div class="metric-label">Entradas</div>
+        <div class="metric-value green">${fmt(ti)}</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Despesas</div>
+        <div class="metric-value red">${fmt(te)}</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Saldo</div>
+        <div class="metric-value ${saldo>=0?'green':'red'}">${fmt(saldo)}</div>
+      </div>
+    `;
+
+    document.getElementById('totalIncome').textContent = fmt(ti);
+    document.getElementById('totalExpense').textContent = fmt(te);
+
+    const incEl = document.getElementById('incomeList');
+    const incEntries = Object.entries(stateIncome);
+    if(incEntries.length === 0) {
+      incEl.innerHTML = `<div class="item-row" style="color:var(--text2);font-size:14px;cursor:default">Nenhuma entrada ainda</div>`;
+    } else {
+      incEl.innerHTML = incEntries.map(([id,item]) => `
+        <div class="item-row" onclick="openModal('income','${id}')">
+          <div class="dot" style="background:#1D9E75"></div>
+          <div class="item-label">${item.label||'Sem nome'}</div>
+          <div class="item-value">${fmt(item.value)}</div>
+          <span class="chevron">›</span>
+        </div>
+      `).join('');
+    }
+
+    const expEl = document.getElementById('expenseList');
+    const expEntries = Object.entries(stateExpense);
+    if(expEntries.length === 0) {
+      expEl.innerHTML = `<div class="item-row" style="color:var(--text2);font-size:14px;cursor:default">Nenhuma despesa ainda</div>`;
+    } else {
+      expEl.innerHTML = expEntries.map(([id,item],i) => `
+        <div class="item-row" onclick="openModal('expense','${id}')">
+          <div class="dot" style="background:${item.color||COLORS[i%COLORS.length]}"></div>
+          <div class="item-label">${item.label||'Sem nome'}</div>
+          <div class="item-value">${fmt(item.value)}</div>
+          <span class="chevron">›</span>
+        </div>
+      `).join('');
+    }
+
+    const sc = document.getElementById('saldoCard');
+    if(saldo >= 0) {
+      const pct = ti > 0 ? Math.round(saldo/ti*100) : 0;
+      sc.style.background = '#EAF3DE';
+      sc.innerHTML = `
+        <div>
+          <div class="saldo-label" style="color:#27500A">✓ Saldo positivo</div>
+          <div class="saldo-sub" style="color:#3B6D11">${pct}% da renda guardada</div>
+        </div>
+        <div class="saldo-value" style="color:#1D9E75">${fmt(saldo)}</div>
+      `;
+    } else {
+      sc.style.background = '#FCEBEB';
+      sc.innerHTML = `
+        <div>
+          <div class="saldo-label" style="color:#A32D2D">⚠ Saldo negativo</div>
+          <div class="saldo-sub" style="color:#E24B4A">Acima da renda em ${fmt(Math.abs(saldo))}</div>
+        </div>
+        <div class="saldo-value" style="color:#E24B4A">${fmt(saldo)}</div>
+      `;
+    }
+
+    const barsEl = document.getElementById('chartBars');
+    if(expEntries.length === 0) {
+      barsEl.innerHTML = `<div style="font-size:14px;color:var(--text2);text-align:center;padding:8px 0">Sem despesas ainda</div>`;
+    } else {
+      barsEl.innerHTML = expEntries.map(([id,item],i) => {
+        const color = item.color || COLORS[i%COLORS.length];
+        const pct = te > 0 ? Math.round((item.value||0)/te*100) : 0;
+        return `
+          <div class="bar-item">
+            <div class="bar-top">
+              <div class="bar-name">
+                <div class="dot" style="background:${color}"></div>
+                ${item.label||'Sem nome'}
+              </div>
+              <div class="bar-pct" style="color:${color}">${pct}% · ${fmt(item.value)}</div>
+            </div>
+            <div class="bar-track">
+              <div class="bar-fill" style="width:${pct}%;background:${color}"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+  }
+
+  // Modal
+  window.openModal = function(type, id) {
+    editingType = type;
+    editingId   = id;
+    const isNew = !id;
+    const arr   = type === 'income' ? stateIncome : stateExpense;
+    const item  = id ? arr[id] : null;
+    document.getElementById('modalTitle').textContent = isNew
+      ? (type==='income' ? 'Nova entrada' : 'Nova despesa')
+      : 'Editar item';
+    document.getElementById('inputLabel').value = item ? item.label : '';
+    document.getElementById('inputValue').value = item ? item.value : '';
+    document.getElementById('btnDelete').style.display = isNew ? 'none' : 'block';
+    document.getElementById('overlay').classList.add('open');
+    setTimeout(() => document.getElementById('inputLabel').focus(), 300);
+  };
+
+  window.closeModal = function() {
+    document.getElementById('overlay').classList.remove('open');
+    editingType = null; editingId = null;
+  };
+
+  window.handleOverlayClick = function(e) {
+    if(e.target === document.getElementById('overlay')) closeModal();
+  };
+
+  window.saveItem = async function() {
+    const label = document.getElementById('inputLabel').value.trim();
+    const value = parseFloat(document.getElementById('inputValue').value) || 0;
+    if(!label) { document.getElementById('inputLabel').focus(); return; }
+    const path = `${dbPath()}/${editingType}`;
+    if(editingId) {
+      const existing = editingType==='income' ? stateIncome[editingId] : stateExpense[editingId];
+      await set(ref(db, `${path}/${editingId}`), { ...existing, label, value });
+    } else {
+      const colorIdx = editingType==='expense'
+        ? Object.keys(stateExpense).length % COLORS.length : 0;
+      const newItem = editingType==='expense'
+        ? { label, value, color: COLORS[colorIdx] }
+        : { label, value };
+      await push(ref(db, path), newItem);
+    }
+    closeModal();
+  };
+
+  window.deleteItem = async function() {
+    if(!editingId) return;
+    await remove(ref(db, `${dbPath()}/${editingType}/${editingId}`));
+    closeModal();
+  };
+
+  // Month picker
+  window.openMonthPicker = function() {
+    const grid = document.getElementById('monthGrid');
+    grid.innerHTML = MONTHS.map(m => `
+      <div class="month-opt ${m===currentMonth?'active':''}" onclick="selectMonth('${m}')">${m}</div>
+    `).join('');
+    document.getElementById('monthOverlay').classList.add('open');
+  };
+
+  window.selectMonth = function(m) {
+    currentMonth = m;
+    document.getElementById('monthOverlay').classList.remove('open');
+    subscribe();
+  };
+
+  window.handleMonthOverlayClick = function(e) {
+    if(e.target === document.getElementById('monthOverlay'))
+      document.getElementById('monthOverlay').classList.remove('open');
+  };
+
+  subscribe();
+</script>
+</body>
+</html>
